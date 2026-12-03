@@ -1,0 +1,7 @@
+# built products: publish the zip on the Releases page instead
+Cobbler.app/
+dist/
+overlay/Cobbler.iconset/
+.DS_Store
+# earlier browser prototype, superseded by the app
+spine-angle-tool.html
