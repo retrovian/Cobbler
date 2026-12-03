@@ -9,9 +9,9 @@ click points on the X-ray, and the measurement floats on screen.
 2. Drag `Cobbler.app` into your Applications folder and double-click it.
 3. **macOS will object the first time** because this preview build is not yet notarized with Apple
    ("Apple could not verify Cobbler"). It is safe to open:
-   - macOS 15 or later: click Done, open System Settings › Privacy & Security, scroll to the Security section,
+   - macOS 15, 26, 27 and later (everything after 2024): click Done, open System Settings › Privacy & Security, scroll to the Security section,
      click **Open Anyway** next to "Cobbler was blocked", confirm with your password or Touch ID. Once only.
-   - macOS 13–14: right-click (Control-click) `Cobbler.app` › Open › Open.
+   - Older macOS 13–14: right-click (Control-click) `Cobbler.app` › Open › Open.
 4. Cobbler has no Dock icon: look for the angle icon in the menu bar (top right). The floating palette appears
    at the bottom of the screen.
 5. Optional: the press-and-hold magnifier shows the X-ray underneath only if Cobbler is allowed under
