@@ -20,7 +20,7 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     private var lastBounds: CGRect = .zero
 
     static let handleHitRadius: CGFloat = 22
-    static let loupeRadius: CGFloat = 78, loupeZoom: CGFloat = 3, loupeGap: CGFloat = 36
+    static let loupeRadius: CGFloat = 100, loupeZoom: CGFloat = 2.5, loupeGap: CGFloat = 36
 
     init(store: Store) {
         self.store = store
@@ -261,7 +261,7 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     /// thin rings, the measurement in progress, and a crosshair at the exact point.
     private func drawLoupe(_ ctx: CGContext, at cu: CGPoint) {
         guard let img = store.image else { return }
-        let R = MeasureView.loupeRadius, Z = max(scale * MeasureView.loupeZoom, 1)   // 3x the screen, at least 1 pt per image px
+        let R = MeasureView.loupeRadius, Z = max(scale * MeasureView.loupeZoom, 1)   // 2.5x the screen, at least 1 pt per image px
         let fv = toView(cu)
         var centre = CGPoint(x: fv.x, y: fv.y - R - MeasureView.loupeGap)
         if centre.y - R < safeAreaInsets.top + MeasureView.topBarHeight { centre.y = fv.y + R + MeasureView.loupeGap }
