@@ -118,9 +118,9 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     // MARK: touches (placing, dragging, loupe)
 
     private struct Press { var start: CGPoint; var handle: (id: Int, idx: Int)?; var moved = false; var snapshotTaken = false; let began = CACurrentMediaTime() }
-    /// A press on an existing point that is held at least this long without moving places a new point exactly there
-    /// (shared landmarks such as the femoral head centre); a quick tap only selects it, a drag moves it.
-    static let reuseHold: TimeInterval = 0.35
+    /// A quick unmoved tap (shorter than this) on an existing point reuses its exact location (shared landmarks such as
+    /// the femoral head centre). A longer press shows the loupe and places exactly at the crosshair, whatever is underneath.
+    static let snapTap: TimeInterval = 0.35
     private var press: Press?
     private var labelDrag: (id: Int, idx: Int, startOffset: CGPoint, startTouch: CGPoint, moved: Bool)?
     private var activeTouch: UITouch?
@@ -133,7 +133,6 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     /// so it can be screenshotted in the Simulator.
     private static let lingerLoupe = ProcessInfo.processInfo.arguments.contains("-lingerLoupe")
 
-    private var placing: Bool { (store.tool?.isMeasure ?? false) && !store.pending.isEmpty }
     func hitHandle(_ p: CGPoint) -> (id: Int, idx: Int)? {
         var best: (id: Int, idx: Int, d: CGFloat)?
         for m in store.measurements.reversed() {
@@ -160,7 +159,8 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
         guard let t = touches.first else { return }
         let p = t.location(in: self)
         let tool = store.tool
-        if placing {
+        if let tool = tool, tool.isMeasure {
+            // a measure tool always places a new point, even on top of an existing one; Move is for dragging
             activeTouch = t; press = Press(start: p, handle: nil); cursor = toImage(p); magnifying = true
         } else if tool != nil, let h = hitHandle(p), let m = store.measurements.first(where: { $0.id == h.id }) {
             activeTouch = t; press = Press(start: p, handle: h); cursor = m.pts[h.idx]; magnifying = true
@@ -170,8 +170,6 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
             let m = store.measurements.first(where: { $0.id == l.id })
             labelDrag = (l.id, l.idx, m?.labelOffsets[l.idx] ?? .zero, p, false)
             store.selectedId = l.id
-        } else if let tool = tool, tool.isMeasure {
-            activeTouch = t; press = Press(start: p, handle: nil); cursor = toImage(p); magnifying = true
         }
         haptic.prepare()
         setNeedsDisplay()
@@ -209,14 +207,12 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
         if let pr = press {
             if pr.handle == nil {
                 var ip = toImage(p)
-                // a quick tap on an existing point mid-measurement reuses its exact location (shared landmarks)
-                if !pr.moved, placing, let h = hitHandle(p), let m = store.measurements.first(where: { $0.id == h.id }) { ip = m.pts[h.idx] }
+                // a quick tap on an existing point reuses its exact location (shared landmarks); a held press
+                // showed the loupe, so the crosshair position is what the user chose
+                if !pr.moved, CACurrentMediaTime() - pr.began < MeasureView.snapTap,
+                   let h = hitHandle(p), let m = store.measurements.first(where: { $0.id == h.id }) { ip = m.pts[h.idx] }
                 if let img = store.image { ip.x = clamp(ip.x, 0, img.size.width); ip.y = clamp(ip.y, 0, img.size.height) }
                 store.place(ip)
-                haptic.impactOccurred()
-            } else if let h = pr.handle, !pr.moved, CACurrentMediaTime() - pr.began >= MeasureView.reuseHold,
-                      store.tool?.isMeasure == true, let m = store.measurements.first(where: { $0.id == h.id }) {
-                store.place(m.pts[h.idx])          // held on an existing point: start the new measurement exactly there
                 haptic.impactOccurred()
             }
             if MeasureView.lingerLoupe {

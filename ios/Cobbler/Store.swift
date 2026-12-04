@@ -135,7 +135,7 @@ final class Store: ObservableObject {
         if let t = tool {
             if t.isMeasure {
                 let h = t.hints[min(pending.count, t.points - 1)]
-                return pending.isEmpty && !measurements.isEmpty ? h + " · hold on an existing point to reuse it" : h
+                return pending.isEmpty && !measurements.isEmpty ? h + " · a quick tap on an existing point reuses it" : h
             }
             return t.hints[0]
         }

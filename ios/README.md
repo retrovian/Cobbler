@@ -39,9 +39,9 @@ in the project, and use Product › Archive › Distribute App. Nothing in the c
   The Photos app's own share sheet lists only share *extensions*, which Cobbler does not have yet,
   so from Photos use Cobbler's Open › Photos instead.
 - Pick a tool, then **tap** the landmarks. While your finger is down a **loupe** above it shows the exact
-  point at 3×; the point lands where the crosshair is when you lift. Dragging an existing point shows the
-  same loupe. Hold ~⅓ s on an existing point without moving to place a **new** point exactly on it
-  (shared landmarks such as the femoral head centre); a quick tap just selects it.
+  point at 3×; the point lands where the crosshair is when you lift, even on top of an existing point.
+  A quick tap (no loupe) on an existing point snaps the new point exactly onto it (shared landmarks such as
+  the femoral head centre). Dragging a point or label needs the **Move** tool, which shows the same loupe.
 - **Pinch** to zoom, drag with **two fingers** to pan, **two-finger double-tap** to fit the image again.
   **Browse** (last item in the tool strip) lets one finger pan without placing points.
 - Tools, same clicks and formulas as the Mac app: **Cobb** (4), **Angle** (3), **Slope** (2),
