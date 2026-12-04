@@ -14,7 +14,7 @@ struct AboutView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(spacing: 14) {
-                        Image("AppIconPreview").resizable().frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 13))
+                        IconArt().frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 13))
                             .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.15)))
                         VStack(alignment: .leading) {
                             Text("Cobbler").font(.title2.bold())
@@ -55,6 +55,7 @@ struct AboutView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.large])
+        .presentationBackground(Color(red: 0.07, green: 0.08, blue: 0.11))
     }
     private func section(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {

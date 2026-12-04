@@ -128,7 +128,10 @@ final class Store: ObservableObject {
         if image == nil { return "Open an X-ray to start measuring." }
         if hidden { return "Measurements hidden · tap Show to bring them back" }
         if let t = tool {
-            if t.isMeasure { return t.hints[min(pending.count, t.points - 1)] }
+            if t.isMeasure {
+                let h = t.hints[min(pending.count, t.points - 1)]
+                return pending.isEmpty && !measurements.isEmpty ? h + " · hold on an existing point to reuse it" : h
+            }
             return t.hints[0]
         }
         let n = measurements.count

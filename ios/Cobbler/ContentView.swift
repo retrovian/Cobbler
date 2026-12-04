@@ -44,7 +44,7 @@ struct ContentView: View {
         .onOpenURL { url in open(url) }
         .fullScreenCover(isPresented: $showCamera) { CameraPicker { img in store.load(ImageLoading.downsampled(img)) }.ignoresSafeArea() }
         .sheet(isPresented: $showAbout) { AboutView() }
-        .sheet(item: $share) { s in ActivityView(items: [s.image, s.text]).presentationDetents([.medium, .large]) }
+        .sheet(item: $share) { s in ActivityView(items: [s.image], onDone: { share = nil }).presentationDetents([.medium, .large]) }
         .alert("Rename measurement", isPresented: Binding(get: { store.renameTarget != nil }, set: { if !$0 { store.renameTarget = nil } }), presenting: store.renameTarget) { m in
             TextField("Name", text: $renameText).autocorrectionDisabled()
             Button("Rename") { store.rename(id: m.id, to: renameText); store.renameTarget = nil }
@@ -70,7 +70,7 @@ struct ContentView: View {
 
     private var emptyState: some View {
         VStack(spacing: 18) {
-            Image("AppIconPreview").resizable().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 19))
+            IconArt().frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 19))
             Text("Cobbler").font(.largeTitle.bold())
             Text("Open an X-ray, then measure Cobb angles, pelvic parameters, L1PA / T4PA, lengths and SVA on it.")
                 .multilineTextAlignment(.center).foregroundStyle(.secondary).padding(.horizontal, 32)

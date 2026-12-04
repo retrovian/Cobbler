@@ -46,11 +46,20 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     func syncImage() {
         if store.imageVersion != imageVersion { imageVersion = store.imageVersion; fit() }
     }
+    /// The part of the view not covered by the top bar and the palette: the image is fitted into it.
+    var fitArea: CGRect {
+        bounds.inset(by: UIEdgeInsets(top: safeAreaInsets.top + MeasureView.topBarHeight, left: 6,
+                                      bottom: safeAreaInsets.bottom + MeasureView.bottomBarHeight, right: 6))
+    }
+    static var topBarHeight: CGFloat = 56, bottomBarHeight: CGFloat = 168
+    override func safeAreaInsetsDidChange() { super.safeAreaInsetsDidChange(); fit() }
     func fit() {
         guard let img = store.image, bounds.width > 0, bounds.height > 0 else { return }
-        let s = min(bounds.width / img.size.width, bounds.height / img.size.height)
+        let a = fitArea
+        guard a.width > 40, a.height > 40 else { return }
+        let s = min(a.width / img.size.width, a.height / img.size.height)
         scale = s; fitScale = s; store.fitScale = s
-        offset = CGPoint(x: (bounds.width - img.size.width * s) / 2, y: (bounds.height - img.size.height * s) / 2)
+        offset = CGPoint(x: a.midX - img.size.width * s / 2, y: a.midY - img.size.height * s / 2)
         setNeedsDisplay()
     }
     func toView(_ p: CGPoint) -> CGPoint { p * scale + offset }
@@ -58,10 +67,10 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     private func clampOffset() {
         guard let img = store.image else { return }
         let w = img.size.width * scale, h = img.size.height * scale
-        // the image may be pushed off-screen only up to a margin, so part of it always stays visible
-        let mx = bounds.width * 0.5, my = bounds.height * 0.5
-        offset.x = w <= bounds.width ? clamp(offset.x, min(mx - w / 2, (bounds.width - w) / 2), max(bounds.width - w / 2 - mx, (bounds.width - w) / 2)) : clamp(offset.x, bounds.width - w - mx, mx)
-        offset.y = h <= bounds.height ? clamp(offset.y, min(my - h / 2, (bounds.height - h) / 2), max(bounds.height - h / 2 - my, (bounds.height - h) / 2)) : clamp(offset.y, bounds.height - h - my, my)
+        let a = fitArea
+        // the image centre stays inside the fit area, so part of it is always visible
+        offset.x = clamp(offset.x, a.minX - w / 2, a.maxX - w / 2)
+        offset.y = clamp(offset.y, a.minY - h / 2, a.maxY - h / 2)
     }
     private func zoom(to newScale: CGFloat, around c: CGPoint) {
         let ip = toImage(c)
@@ -76,6 +85,10 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
         guard store.image != nil else { return }
         if g.state == .began { cancelPress(); labelDrag = nil }
         if g.state == .changed { zoom(to: scale * g.scale, around: g.location(in: self)); g.scale = 1 }
+        if g.state == .ended || g.state == .cancelled, scale < fitScale {
+            // zoomed out past the fitted size: settle back to fit
+            UIView.animate(withDuration: 0.2) { self.fit() }
+        }
     }
     @objc private func panned(_ g: UIPanGestureRecognizer) {
         guard store.image != nil else { return }
@@ -104,7 +117,10 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
 
     // MARK: touches (placing, dragging, loupe)
 
-    private struct Press { var start: CGPoint; var handle: (id: Int, idx: Int)?; var moved = false; var snapshotTaken = false }
+    private struct Press { var start: CGPoint; var handle: (id: Int, idx: Int)?; var moved = false; var snapshotTaken = false; let began = CACurrentMediaTime() }
+    /// A press on an existing point that is held at least this long without moving places a new point exactly there
+    /// (shared landmarks such as the femoral head centre); a quick tap only selects it, a drag moves it.
+    static let reuseHold: TimeInterval = 0.35
     private var press: Press?
     private var labelDrag: (id: Int, idx: Int, startOffset: CGPoint, startTouch: CGPoint, moved: Bool)?
     private var activeTouch: UITouch?
@@ -113,6 +129,9 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     private var magnifying = false
     private var labelRects: [(id: Int, idx: Int, rect: CGRect)] = []
     private let haptic = UIImpactFeedbackGenerator(style: .light)
+    /// Debug aid (launch argument -lingerLoupe): keeps the loupe on screen for a moment after the finger lifts,
+    /// so it can be screenshotted in the Simulator.
+    private static let lingerLoupe = ProcessInfo.processInfo.arguments.contains("-lingerLoupe")
 
     private var placing: Bool { (store.tool?.isMeasure ?? false) && !store.pending.isEmpty }
     func hitHandle(_ p: CGPoint) -> (id: Int, idx: Int)? {
@@ -195,8 +214,17 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
                 if let img = store.image { ip.x = clamp(ip.x, 0, img.size.width); ip.y = clamp(ip.y, 0, img.size.height) }
                 store.place(ip)
                 haptic.impactOccurred()
+            } else if let h = pr.handle, !pr.moved, CACurrentMediaTime() - pr.began >= MeasureView.reuseHold,
+                      store.tool?.isMeasure == true, let m = store.measurements.first(where: { $0.id == h.id }) {
+                store.place(m.pts[h.idx])          // held on an existing point: start the new measurement exactly there
+                haptic.impactOccurred()
             }
-            cancelPress()
+            if MeasureView.lingerLoupe {
+                press = nil; activeTouch = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in if self?.press == nil { self?.cancelPress() } }
+            } else {
+                cancelPress()
+            }
         }
         if let ld = labelDrag {
             if !ld.moved, let m = store.measurements.first(where: { $0.id == ld.id }) { store.renameTarget = m }
@@ -237,10 +265,10 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
     /// thin rings, the measurement in progress, and a crosshair at the exact point.
     private func drawLoupe(_ ctx: CGContext, at cu: CGPoint) {
         guard let img = store.image else { return }
-        let R = MeasureView.loupeRadius, Z = scale * MeasureView.loupeZoom
+        let R = MeasureView.loupeRadius, Z = max(scale * MeasureView.loupeZoom, 1)   // 3x the screen, at least 1 pt per image px
         let fv = toView(cu)
         var centre = CGPoint(x: fv.x, y: fv.y - R - MeasureView.loupeGap)
-        if centre.y - R < safeAreaInsets.top + 6 { centre.y = fv.y + R + MeasureView.loupeGap }
+        if centre.y - R < safeAreaInsets.top + MeasureView.topBarHeight { centre.y = fv.y + R + MeasureView.loupeGap }
         centre.x = clamp(centre.x, R + 4, bounds.width - R - 4)
         func lm(_ q: CGPoint) -> CGPoint { centre + (q - cu) * Z }
         let color = press?.handle.flatMap { h in store.measurements.first(where: { $0.id == h.id })?.color } ?? store.previewColor

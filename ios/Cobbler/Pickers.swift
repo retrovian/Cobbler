@@ -25,7 +25,13 @@ struct CameraPicker: UIViewControllerRepresentable {
 
 struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: items, applicationActivities: nil) }
+    /// Called when the share sheet closes itself (X, or after an activity): the SwiftUI sheet must be torn down too.
+    var onDone: () -> Void = {}
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        vc.completionWithItemsHandler = { _, _, _, _ in onDone() }
+        return vc
+    }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
