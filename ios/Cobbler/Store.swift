@@ -15,6 +15,9 @@ final class Store: ObservableObject {
     @Published var labelScale: CGFloat = {
         let v = UserDefaults.standard.double(forKey: "labelScale"); return LABEL_SCALES.contains(CGFloat(v)) ? CGFloat(v) : 1.0
     }() { didSet { UserDefaults.standard.set(Double(labelScale), forKey: "labelScale") } }
+    /// false (default): values live in the side list and the image carries only small numbered colour markers;
+    /// true: the Mac-style value pills are drawn on the image. Exports always draw the pills.
+    @Published var labelsOnImage = UserDefaults.standard.bool(forKey: "labelsOnImage") { didSet { UserDefaults.standard.set(labelsOnImage, forKey: "labelsOnImage") } }
     @Published var flashMessage: String? = nil
     /// Set when the user taps a label (or chooses Rename): the UI shows a rename prompt for this measurement.
     @Published var renameTarget: Measurement? = nil
@@ -97,6 +100,8 @@ final class Store: ObservableObject {
         if !measurements.isEmpty { snapshot() }
         measurements = []; pending = []; selectedId = nil
     }
+    /// 1-based position of a measurement in the list (and on its marker).
+    func number(of id: Int) -> Int { (measurements.firstIndex { $0.id == id } ?? 0) + 1 }
     func resultsText() -> String {
         let all = measurements.sorted { $0.id < $1.id }
         return all.map { describe($0, in: all) }.joined(separator: "\n")

@@ -189,6 +189,25 @@ func describe(_ m: Measurement, in all: [Measurement]) -> String {
     }
 }
 
+/// The lines shown for a measurement in the side list: value first, then any derived values.
+func listLines(_ m: Measurement, in all: [Measurement]) -> [String] {
+    let r = compute(m.tool, m.pts)
+    let others = all.filter { $0.id != m.id }
+    switch m.tool {
+    case .pelvic:
+        return ["PI " + fmtDeg(r.nums["PI"]!), "PT " + fmtDeg(r.nums["PT"]!), "SS " + fmtDeg(r.nums["SS"]!), "L1PA target " + fmtDeg(targetL1PA(forPI: r.nums["PI"]!))]
+    case .l1pa:
+        if let (pi, _) = pelvicPI(in: others) { return [fmtDeg(r.nums["VPA"]!), "mismatch " + fmtSigned(r.nums["VPA"]! - targetL1PA(forPI: pi))] }
+        return [fmtDeg(r.nums["VPA"]!), "needs Pelvic for mismatch"]
+    case .t4pa:
+        if let (l1, _) = measuredL1PA(in: others) { return [fmtDeg(r.nums["VPA"]!), "T4–L1PA " + fmtSigned(r.nums["VPA"]! - l1)] }
+        return [fmtDeg(r.nums["VPA"]!), "needs L1PA for T4–L1PA"]
+    case .calibrate: return [m.mm.map { String(format: "%.0f mm = %@", $0, r.value) } ?? r.value]
+    case .sva: return [r.value, r.detail]
+    default: return [r.value]
+    }
+}
+
 /// Same colours as the Mac app.
 let PALETTE: [UIColor] = [
     UIColor(red: 0.31, green: 0.76, blue: 0.97, alpha: 1), UIColor(red: 1.00, green: 0.84, blue: 0.31, alpha: 1),

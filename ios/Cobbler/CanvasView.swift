@@ -247,7 +247,7 @@ final class MeasureView: UIView, UIGestureRecognizerDelegate {
 
         var r = Renderer(map: { [unowned self] in self.toView($0) }, bounds: bounds)
         r.scale = scale; r.labelScale = store.labelScale; r.selectedId = store.selectedId
-        r.allMeasurements = store.measurements; r.faint = magnifying
+        r.allMeasurements = store.measurements; r.faint = magnifying; r.compact = !store.labelsOnImage
         if magnifying { ctx.saveGState(); ctx.setAlpha(0.35); ctx.beginTransparencyLayer(auxiliaryInfo: nil) }
         r.drawAll(store.measurements, pending: [], pendingTool: nil, cursor: nil, previewColor: store.previewColor)
         if magnifying { ctx.endTransparencyLayer(); ctx.restoreGState() }

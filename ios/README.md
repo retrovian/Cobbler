@@ -52,6 +52,11 @@ in the project, and use Product › Archive › Distribute App. Nothing in the c
   **Move** (drag points and labels, tap a label to rename).
 - Calibration is stored in image pixels per mm, so it survives zooming. Angles never need calibration;
   Length and SVA are in image pixels until you calibrate.
+- **Results panel**: values sit in a colour-coded list at the right edge, numbered to match the small markers on
+  the image, so the X-ray stays uncluttered. Tap a row to select the measurement, tap it again to rename it,
+  long-press for Rename / Delete; the header chevron collapses the panel to a column of dots. Markers can be dragged
+  like labels. **Text › Values on the image** switches back to Mac-style value pills on the X-ray; exports always
+  draw the pills so the shared image is self-contained.
 - Action row: **Undo**, **Delete** (selected measurement), **Copy** (all results as text),
   **Hide / Show**, **Text** (label size), **Clear** (asks first; Undo brings everything back).
 - **Share** (top right) exports the X-ray with the measurements drawn on it at full image resolution.

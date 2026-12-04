@@ -13,6 +13,7 @@ struct Renderer {
     var selectedId: Int? = nil
     var hoverHandle: (id: Int, idx: Int)? = nil
     var faint = false                   // while the loupe is open: other measurements thin and faint
+    var compact = false                 // completed measurements get a small numbered marker instead of a value pill
     var allMeasurements: [Measurement] = []
     /// Filled while drawing: label rectangles (output coordinates) for hit-testing.
     private(set) var labelRects: [(id: Int, idx: Int, rect: CGRect)] = []
@@ -65,6 +66,7 @@ struct Renderer {
 
     /// Value pill at `anchor` (output coordinates). A moved label gets a dotted leader back to its anchor.
     mutating func label(_ rawText: String, _ anchor: CGPoint, _ color: UIColor, m: Measurement?, idx: Int, sub: String? = nil) {
+        if compact, let m = m { if idx == 0 { marker(anchor, color, m: m) }; return }
         let text = (m?.named ?? false) && idx == 0 ? "\(m!.label) · \(rawText)" : rawText
         let offset = (m?.labelOffsets[idx] ?? .zero) * lineScale
         let at = anchor + offset
@@ -86,6 +88,30 @@ struct Renderer {
         color.setStroke(); path.lineWidth = 1 * ls; path.stroke()
         s.draw(in: CGRect(x: rect.minX + 7 * k, y: rect.minY + 3 * k, width: sz.width, height: sz.height))
         if let m = m { labelRects.append((m.id, idx, rect)) }
+    }
+
+    /// Small numbered colour disc at `anchor`: the number matches the measurement's row in the side list.
+    /// Draggable like a pill; a moved marker keeps a dotted leader back to its anchor.
+    mutating func marker(_ anchor: CGPoint, _ color: UIColor, m: Measurement) {
+        let offset = (m.labelOffsets[0] ?? .zero) * lineScale
+        let at = anchor + offset
+        let k = labelScale * lineScale
+        let r = 9.5 * k
+        let x = clamp(at.x, bounds.minX + r + 2, bounds.maxX - r - 2), y = clamp(at.y, bounds.minY + r + 2, bounds.maxY - r - 2)
+        let rect = CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
+        if offset.length > 24 * lineScale {
+            let lead = UIBezierPath(); lead.move(to: anchor); lead.addLine(to: CGPoint(x: x, y: y))
+            lead.setLineDash([2 * lineScale, 3 * lineScale], count: 2, phase: 0); lead.lineWidth = 1 * lineScale; color.withAlphaComponent(0.7).setStroke(); lead.stroke()
+        }
+        let disc = UIBezierPath(ovalIn: rect)
+        color.withAlphaComponent(faint ? 0.5 : 1).setFill(); disc.fill()
+        disc.lineWidth = (m.id == selectedId ? 2 : 1) * lineScale; (m.id == selectedId ? UIColor.white : UIColor.black.withAlphaComponent(0.7)).setStroke(); disc.stroke()
+        let n = (allMeasurements.firstIndex { $0.id == m.id } ?? 0) + 1
+        let ps = NSMutableParagraphStyle(); ps.alignment = .center
+        let s = NSAttributedString(string: "\(n)", attributes: [.font: UIFont.systemFont(ofSize: 11 * k, weight: .bold), .foregroundColor: UIColor(white: 0.05, alpha: 1), .paragraphStyle: ps])
+        let sz = s.size()
+        s.draw(in: CGRect(x: x - sz.width / 2, y: y - sz.height / 2, width: sz.width, height: sz.height))
+        labelRects.append((m.id, 0, rect))
     }
 
     // MARK: measurements

@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var renameText = ""
     @State private var calibrationText = ""
     @State private var confirmClear = false
+    @State private var listCollapsed = false
 
     private let bg = Color(red: 0.05, green: 0.06, blue: 0.09)
     private var cameraAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
@@ -25,7 +26,11 @@ struct ContentView: View {
             if store.image == nil { emptyState } else { CanvasView(store: store).ignoresSafeArea() }
             VStack(spacing: 0) {
                 topBar
-                Spacer(minLength: 0)
+                if store.image != nil, !store.hidden, !store.labelsOnImage, !store.measurements.isEmpty {
+                    resultsList.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                } else {
+                    Spacer(minLength: 0)
+                }
                 bottomBar
             }
         }
@@ -92,6 +97,76 @@ struct ContentView: View {
         .buttonStyle(.borderedProminent).tint(Color.accentColor.opacity(0.85))
     }
 
+    /// Colour-coded results, one row per measurement, numbered like the markers on the image. Tap a row to select
+    /// it, tap the selected row to rename it; long-press for Rename / Delete. The header collapses it to dots only.
+    private var resultsList: some View {
+        let k = store.labelScale
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(.easeInOut(duration: 0.15)) { listCollapsed.toggle() } } label: {
+                HStack(spacing: 4) {
+                    if !listCollapsed { Text("Results").font(.system(size: 10 * k, weight: .semibold)).foregroundStyle(.white.opacity(0.6)) }
+                    Image(systemName: listCollapsed ? "chevron.left" : "chevron.right").font(.system(size: 9 * k, weight: .bold)).foregroundStyle(.white.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, alignment: listCollapsed ? .center : .leading)
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel(listCollapsed ? "Expand results" : "Collapse results")
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: listCollapsed ? 6 : 4) {
+                    ForEach(store.measurements) { m in resultRow(m) }
+                }
+                .padding(.horizontal, listCollapsed ? 6 : 8).padding(.bottom, 8)
+            }
+        }
+        .frame(width: listCollapsed ? 34 : min(160, 112 + 40 * k))
+        .fixedSize(horizontal: false, vertical: true)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(.white.opacity(0.14), lineWidth: 0.5))
+        .contentShape(Rectangle())
+        .onTapGesture {}   // taps in the gaps stay in the list instead of reaching the canvas
+        .padding(.trailing, 6).padding(.top, 6)
+    }
+    private func resultRow(_ m: Measurement) -> some View {
+        let k = store.labelScale
+        let selected = store.selectedId == m.id
+        let color = Color(uiColor: m.color)
+        let lines = listLines(m, in: store.measurements)
+        return Button {
+            if selected { store.renameTarget = m } else { store.selectedId = m.id }
+        } label: {
+            HStack(alignment: .top, spacing: 6) {
+                ZStack {
+                    Circle().fill(color).frame(width: 18 * k, height: 18 * k)
+                    Circle().stroke(selected ? Color.white : .black.opacity(0.6), lineWidth: selected ? 2 : 1).frame(width: 18 * k, height: 18 * k)
+                    Text("\(store.number(of: m.id))").font(.system(size: 10.5 * k, weight: .bold)).foregroundStyle(.black.opacity(0.85))
+                }
+                if !listCollapsed {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(m.label).font(.system(size: 10.5 * k, weight: .semibold)).foregroundStyle(color)
+                        ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
+                            Text(line).font(.system(size: (i == 0 ? 13 : 10.5) * k, weight: i == 0 ? .semibold : .regular))
+                                .foregroundStyle(i == 0 ? Color.white.opacity(0.95) : color.opacity(0.9))
+                        }
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(.vertical, 3).padding(.horizontal, listCollapsed ? 0 : 5)
+            .frame(maxWidth: listCollapsed ? nil : .infinity, alignment: .leading)
+            .background(selected ? color.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button { store.renameTarget = m } label: { Label("Rename", systemImage: "pencil") }
+            Button { store.resetLabel(id: m.id, idx: 0) } label: { Label("Reset marker position", systemImage: "arrow.counterclockwise") }
+            Button(role: .destructive) { store.selectedId = m.id; store.deleteSelected() } label: { Label("Delete", systemImage: "trash") }
+        }
+        .accessibilityLabel("\(m.label): " + lines.joined(separator: ", "))
+    }
+
     private var topBar: some View {
         HStack(spacing: 10) {
             Menu {
@@ -144,6 +219,9 @@ struct ContentView: View {
                     Button { store.labelSize(step: -1) } label: { Label("Smaller labels", systemImage: "minus") }
                     Button { store.labelSize(step: 0) } label: { Label("Default size", systemImage: "arrow.counterclockwise") }
                     Text("Current: \(Int((store.labelScale * 100).rounded())) %")
+                    Divider()
+                    Button { store.labelsOnImage = false } label: { Label("Values in side list", systemImage: store.labelsOnImage ? "list.bullet" : "checkmark") }
+                    Button { store.labelsOnImage = true } label: { Label("Values on the image", systemImage: store.labelsOnImage ? "checkmark" : "tag") }
                 } label: {
                     actionLabel("Text", "textformat.size", enabled: true, active: false)
                 }

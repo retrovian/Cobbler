@@ -27,7 +27,7 @@ struct AboutView: View {
                     } label: { Label("Disclaimer", systemImage: "exclamationmark.triangle") }
 
                     section("How it works", """
-                    Open an X-ray from Photos, Files, the camera, the clipboard or the share sheet. Pick a tool, then tap the landmarks. While your finger is down a loupe above it shows the exact point; the point lands when you lift. Pinch to zoom and drag with two fingers to pan; two-finger double-tap fits the image. Measurements are stored on the image, so they follow the zoom.
+                    Open an X-ray from Photos, Files, the camera, the clipboard or the share sheet. Pick a tool, then tap the landmarks. While your finger is down a loupe above it shows the exact point; the point lands when you lift. Pinch to zoom and drag with two fingers to pan; two-finger double-tap fits the image. Measurements are stored on the image, so they follow the zoom. Values are listed in the colour-coded Results panel at the side; each measurement carries a matching numbered marker on the image. Tap a row to select it, tap it again to rename; Text › Values on the image puts the value labels back on the X-ray.
                     """)
                     section("Tools", """
                     Cobb — 2 taps along the upper endplate, 2 along the lower.
