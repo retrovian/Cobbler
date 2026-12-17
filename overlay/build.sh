@@ -36,5 +36,12 @@ swiftc -O -swift-version 5 -target x86_64-apple-macosx13.0 -framework AppKit -fr
 lipo -create "$TMP/arm64" "$TMP/x86_64" -output "$OUT/Contents/MacOS/Cobbler"
 rm -rf "$TMP"
 xattr -cr "$OUT" 2>/dev/null || true
-codesign --force --sign - "$OUT" >/dev/null 2>&1 || true
+# Sign with the local self-signed identity when it exists (stable identity, so macOS keeps the Screen Recording
+# permission across rebuilds); otherwise ad-hoc. Release builds are signed by release.sh with a Developer ID instead.
+SIGN_ID="${COBBLER_SIGN_ID:-Cobbler Local Signing}"
+if security find-identity -v -p codesigning 2>/dev/null | grep -q "\"$SIGN_ID\""; then
+  codesign --force --sign "$SIGN_ID" "$OUT" >/dev/null 2>&1 && echo "Signed with: $SIGN_ID" || codesign --force --sign - "$OUT" >/dev/null 2>&1 || true
+else
+  codesign --force --sign - "$OUT" >/dev/null 2>&1 || true
+fi
 echo "Built: $OUT"
